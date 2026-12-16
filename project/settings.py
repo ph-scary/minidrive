@@ -7,6 +7,7 @@ Maxfiy qiymatlar (SECRET_KEY, Google client_secret, ulashish kaliti) kodda emas,
 """
 
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -240,3 +241,9 @@ LOGGING = {
         'audit': {'handlers': ['audit_file'], 'level': 'INFO', 'propagate': False},
     },
 }
+
+# Testlar vaqtinchalik test bazasiga yozadi; haqiqiy logs/audit.log fayli soxta
+# test yozuvlari bilan ifloslanmasligi uchun test paytida fayl handleri o'chiriladi.
+TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
+if TESTING:
+    LOGGING['handlers']['audit_file'] = {'class': 'logging.NullHandler'}
