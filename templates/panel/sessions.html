@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Faol sessiyalar{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Faol sessiyalar</h1><p>Barcha foydalanuvchilarning server tomonidagi sessiyalari. Yakunlangan sessiya cookie’si darhol yaroqsiz bo‘ladi.</p></div></div>
+<div class="card">
+    <div class="table-wrap"><table>
+        <thead><tr><th>Foydalanuvchi</th><th>Qurilma</th><th>IP</th><th>Usul</th><th>Kirgan</th><th>Oxirgi faollik</th><th></th></tr></thead>
+        <tbody>
+        {% for s in sessions %}
+        <tr>
+            <td><div class="cell-user"><span class="avatar">{{ s.user.display_name|initials }}</span><div><a href="{% url 'panel_user_detail' s.user.pk %}">{{ s.user.display_name }}</a><small>{{ s.user.email }}</small></div></div></td>
+            <td>{{ s.user_agent|device }}</td>
+            <td><code>{{ s.ip }}</code></td>
+            <td>{{ s.auth_method|method_label }}</td>
+            <td class="nowrap">{{ s.created_at|date:"d.m.Y H:i" }}</td>
+            <td class="nowrap muted">{{ s.last_seen|ago }}</td>
+            <td>{% if s.session_key == current_key %}<span class="badge info">joriy</span>{% else %}
+                <form method="post" action="{% url 'panel_session_terminate' s.pk %}">{% csrf_token %}
+                    <button class="btn danger sm">Yakunlash</button></form>{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="7"><div class="empty">Faol sessiya yo‘q.</div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endblock %}

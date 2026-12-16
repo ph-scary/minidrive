@@ -1,0 +1,6 @@
+<div class="card">
+    <p class="err-code">{{ code }}</p>
+    <h1>{{ title }}</h1>
+    <p class="muted mt">{{ message }}</p>
+    <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}" class="btn mt">Bosh sahifaga</a>
+</div>

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Foydalanuvchilar{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Foydalanuvchilar</h1><p>Rollarni berish/olish, bloklash va sessiyalarni boshqarish.</p></div>
+    <form method="get" class="search"><input type="search" name="q" value="{{ q }}" placeholder="Ism yoki email bo‘yicha…" aria-label="Qidirish"></form>
+</div>
+
+<div class="stats">
+    <div class="card stat"><div class="stat-ico">👥</div><div><b>{{ stats.users }}</b><span>Foydalanuvchilar</span></div></div>
+    <div class="card stat"><div class="stat-ico green">💻</div><div><b>{{ stats.sessions }}</b><span>Faol sessiyalar</span></div></div>
+    <div class="card stat"><div class="stat-ico red">⛔</div><div><b>{{ stats.blocked }}</b><span>Bloklangan</span></div></div>
+    <div class="card stat"><div class="stat-ico amber">🚫</div><div><b>{{ stats.denied }}</b><span>Rad etilgan so‘rovlar (24 soat)</span></div></div>
+</div>
+
+<div class="card">
+    <div class="table-wrap"><table>
+        <thead><tr><th>Foydalanuvchi</th><th>Rollar</th><th>Holat</th><th>Himoya</th><th>Fayllar</th><th></th></tr></thead>
+        <tbody>
+        {% for u in users %}
+        <tr class="clickable" data-href="{% url 'panel_user_detail' u.pk %}">
+            <td><div class="cell-user"><span class="avatar">{{ u.display_name|initials }}</span><div>{{ u.display_name }}{% if u.pk == user.pk %} <span class="badge info">siz</span>{% endif %}<small>{{ u.email }}</small></div></div></td>
+            <td>{% for ur in u.system_roles.all %}<span class="pill">{{ ur.role.name }}</span>{% empty %}<span class="muted">—</span>{% endfor %}</td>
+            <td>{% if not u.is_active %}<span class="badge danger">bloklangan</span>
+                {% elif u.is_locked %}<span class="badge warn">vaqtincha qulf</span>
+                {% elif u.email_verified %}<span class="badge ok">faol</span>
+                {% else %}<span class="badge">email tasdiqlanmagan</span>{% endif %}</td>
+            <td>{% if u.totp_enabled %}<span class="badge ok">2FA</span>{% endif %}{% if u.google_sub %} <span class="badge info">Google</span>{% endif %}{% if not u.totp_enabled and not u.google_sub %}<span class="muted">—</span>{% endif %}</td>
+            <td>{{ u.file_count }}</td>
+            <td class="nowrap"><a href="{% url 'panel_user_detail' u.pk %}" class="btn ghost sm">Ochish →</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="6"><div class="empty">Hech kim topilmadi.</div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endblock %}

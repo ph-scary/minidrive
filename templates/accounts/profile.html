@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Profil va xavfsizlik{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div class="row">
+        <span class="avatar lg">{{ user.display_name|initials }}</span>
+        <div>
+            <h1>{{ user.display_name }}</h1>
+            <p>{{ user.email }} · {% for r in roles %}<span class="pill">{{ r.role.name }}</span>{% endfor %}</p>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-head"><h2>👤 Profil</h2></div>
+        <div class="card-body">
+            <form method="post" novalidate>{% csrf_token %}
+                {% include '_form.html' %}
+                <button class="btn">Saqlash</button>
+            </form>
+            <p class="row mt small">Email:
+                {% if user.email_verified %}<span class="badge ok">tasdiqlangan</span>
+                {% else %}<span class="badge warn">tasdiqlanmagan</span>
+                <form method="post" action="{% url 'resend_verification' %}">{% csrf_token %}
+                    <button class="link-btn">qayta yuborish</button></form>{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h2>🔑 Parol</h2>{% if user.has_usable_password %}<span class="badge ok">o‘rnatilgan</span>{% endif %}</div>
+        <div class="card-body">
+            {% if user.has_usable_password %}
+            <p class="muted">Parol Argon2id bilan xeshlangan holda saqlanadi. O‘zgartirilganda boshqa qurilmalardagi sessiyalar yopiladi.</p>
+            <a href="{% url 'change_password' %}" class="btn secondary mt">Parolni o‘zgartirish</a>
+            {% else %}
+            <p class="muted">Akkaunt Google orqali yaratilgan, parol o‘rnatilmagan. Parol qo‘yish uchun chiqib, “Parolni unutdingizmi?” orqali tiklang.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h2>📱 Ikki faktorli autentifikatsiya</h2>{% if user.totp_enabled %}<span class="badge ok">yoqilgan</span>{% else %}<span class="badge warn">o‘chirilgan</span>{% endif %}</div>
+        <div class="card-body">
+            {% if user.totp_enabled %}
+            <p class="muted">Kirishda parol bilan birga authenticator kodi so‘raladi. Qolgan zaxira kodlar: <b>{{ backup_left }}</b></p>
+            <form method="post" action="{% url 'backup_codes_regenerate' %}" class="inline-form mt">{% csrf_token %}
+                <input name="code" placeholder="6 xonali kod" inputmode="numeric" autocomplete="one-time-code" required aria-label="Authenticator kodi">
+                <button class="btn secondary sm">Yangi zaxira kodlar</button>
+            </form>
+            <form method="post" action="{% url 'totp_disable' %}" class="inline-form mt">{% csrf_token %}
+                <input name="code" placeholder="Kod yoki zaxira kod" autocomplete="one-time-code" required aria-label="Kod">
+                <button class="btn danger sm">2FA ni o‘chirish</button>
+            </form>
+            {% else %}
+            <p class="muted">Parol o‘g‘irlansa ham, telefoningizdagi kod bo‘lmasa akkauntga kirib bo‘lmaydi (TOTP, RFC 6238).</p>
+            <a href="{% url 'totp_setup' %}" class="btn mt">2FA ni yoqish</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h2>{% include 'accounts/_google_icon.html' %} Google akkaunt</h2>{% if user.google_sub %}<span class="badge ok">bog‘langan</span>{% endif %}</div>
+        <div class="card-body">
+            {% if user.google_sub %}
+            <p class="muted">Google orqali ham kirishingiz mumkin. Uzish uchun akkauntda parol bo‘lishi shart.</p>
+            <form method="post" action="{% url 'google_unlink' %}" class="mt">{% csrf_token %}
+                <button class="btn danger sm" data-confirm="Google akkauntni uzasizmi?">Uzish</button></form>
+            {% elif google_enabled %}
+            <p class="muted">Google akkauntingizni bog‘lab, u orqali ham kirishingiz mumkin.</p>
+            <a href="{% url 'google_login' %}?link=1" class="btn google mt">{% include 'accounts/_google_icon.html' %} Google’ni bog‘lash</a>
+            {% else %}
+            <p class="muted">Google OAuth sozlanmagan: <code>.env</code> da <code>GOOGLE_CLIENT_ID</code> va <code>GOOGLE_CLIENT_SECRET</code> kerak.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card mt">
+    <div class="card-head">
+        <h2>💻 Faol sessiyalar <span class="count">{{ sessions|length }}</span></h2>
+        <form method="post" action="{% url 'logout_all' %}">{% csrf_token %}
+            <button class="btn danger sm" data-confirm="Barcha qurilmalardan, shu jumladan shu qurilmadan ham chiqasizmi?">Barcha qurilmalardan chiqish</button>
+        </form>
+    </div>
+    <ul class="list">
+        {% for s in sessions %}
+        <li class="{% if s.session_key == current_key %}current{% endif %}">
+            <span class="stat-ico">💻</span>
+            <span class="grow">
+                <b>{{ s.user_agent|device }}</b> {% if s.session_key == current_key %}<span class="badge info">joriy qurilma</span>{% endif %}<br>
+                <span class="meta">{{ s.ip }} · {{ s.auth_method|method_label }} · kirgan: {{ s.created_at|date:"d.m.Y H:i" }} · faollik: {{ s.last_seen|ago }}</span>
+            </span>
+            {% if s.session_key != current_key %}
+            <form method="post" action="{% url 'session_revoke' s.pk %}">{% csrf_token %}
+                <button class="btn secondary sm">Yakunlash</button></form>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="card-body"><p class="hint">Sessiya 15 daqiqa harakatsizlikdan yoki kirgandan 8 soat o‘tgach avtomatik tugaydi.</p></div>
+</div>
+
+<div class="card mt">
+    <div class="card-head"><h2>📜 Mening faolligim</h2><span class="muted small">oxirgi 15 ta hodisa</span></div>
+    {% if events %}
+    <div class="table-wrap"><table>
+        <thead><tr><th>Vaqt</th><th>Hodisa</th><th>Natija</th><th>IP</th></tr></thead>
+        <tbody>
+        {% for e in events %}
+        <tr>
+            <td class="nowrap">{{ e.timestamp|date:"d.m.Y H:i:s" }}</td>
+            <td>{{ e.action|event_label }}</td>
+            <td><span class="badge {% if e.result == 'success' %}ok{% elif e.result == 'denied' %}danger{% else %}warn{% endif %}">{{ e.get_result_display }}</span></td>
+            <td><code>{{ e.ip|default:"—" }}</code></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}<div class="empty">Hodisa yo‘q.</div>{% endif %}
+</div>
+{% endblock %}

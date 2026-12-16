@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block body %}
+<div class="auth">
+    <aside class="auth-hero">
+        <div>
+            <a href="{% url 'login' %}" class="brand"><span class="brand-logo">☁️</span> MiniDrive</a>
+            <h2>Fayllaringiz — <span>xavfsiz bulutda</span></h2>
+            <p>Hujjatlarni saqlang, kerakli odamlarga aniq rol bilan ulashing va vaqtinchalik havola orqali yuboring. Har bir amal server tomonida tekshiriladi va jurnalga yoziladi.</p>
+            <ul class="features">
+                <li><span class="fi">🔐</span><div><b>Argon2id va TOTP 2FA</b><small>Parollar xeshlanadi, kirish ikki bosqichda himoyalanadi</small></div></li>
+                <li><span class="fi">🌐</span><div><b>Google orqali kirish</b><small>OAuth 2.0 + PKCE, state/nonce va id_token tekshiruvi</small></div></li>
+                <li><span class="fi">👥</span><div><b>Egasi · muharrir · ko‘ruvchi</b><small>Faylni faqat egasi o‘chiradi va ulashadi</small></div></li>
+                <li><span class="fi">⏳</span><div><b>24 soatlik havolalar</b><small>HMAC bilan imzolangan, istalgan payt bekor qilinadi</small></div></li>
+            </ul>
+        </div>
+        <footer>© {% now "Y" %} Dexqonboyev Burxoniddin · AMIT-KUN-AX-UZ-2402 · 19-variant</footer>
+    </aside>
+    <section class="auth-panel">
+        <div class="auth-card">
+            {% block tabs %}{% endblock %}
+            {% block head %}
+            <div class="auth-icon">{% block icon %}🔐{% endblock %}</div>
+            <h1>{% block heading %}{% endblock %}</h1>
+            <p class="sub">{% block sub %}{% endblock %}</p>
+            {% endblock %}
+            {% block form %}{% endblock %}
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Fayllarim{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Fayllarim</h1>
+        <p>Faqat sizga ruxsat etilgan fayllar ko‘rsatiladi.</p>
+    </div>
+    <form method="get" class="search">
+        <input type="search" name="q" value="{{ q }}" placeholder="Nomi yoki izoh bo‘yicha qidirish…" aria-label="Qidirish">
+    </form>
+</div>
+
+{% if can_upload %}
+<form method="post" action="{% url 'file_upload' %}" enctype="multipart/form-data" class="card upload mb" id="upload">
+    {% csrf_token %}
+    <label class="dropzone" for="id_file">
+        <span>⬆️</span>
+        <span class="dz-text" data-dz-text>Faylni tanlang yoki shu yerga tashlang (max 20 MB)</span>
+        {{ form.file }}
+    </label>
+    <input type="text" name="description" maxlength="2000" placeholder="Izoh (ixtiyoriy)">
+    <button class="btn">Yuklash</button>
+</form>
+{% endif %}
+
+<div class="stack">
+    <div class="card">
+        <div class="card-head"><h2>📁 Mening fayllarim <span class="count">{{ mine|length }}</span></h2></div>
+        {% include 'drive/_file_table.html' with items=mine empty="Hali fayl yuklamagansiz." %}
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>🤝 Men bilan ulashilgan <span class="count">{{ shared|length }}</span></h2></div>
+        {% include 'drive/_file_table.html' with items=shared empty="Siz bilan hech qanday fayl ulashilmagan." show_owner=True icon="🤝" %}
+    </div>
+</div>
+{% endblock %}

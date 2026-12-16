@@ -1,0 +1,15 @@
+{% extends 'accounts/_auth_layout.html' %}
+{% block title %}Ro‘yxatdan o‘tish{% endblock %}
+{% block tabs %}{% include 'accounts/_tabs.html' with active='register' %}{% endblock %}
+{% block head %}
+<h1>Akkaunt yaratish</h1>
+<p class="sub">Bir daqiqada ro‘yxatdan o‘ting — 20 MB gacha fayllarni saqlang</p>
+{% endblock %}
+{% block form %}
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% include '_form.html' %}
+    <button type="submit" class="btn block">Ro‘yxatdan o‘tish</button>
+</form>
+<p class="hint center mt">Parol serverda Argon2id bilan xeshlanadi; uni hech kim, hatto administrator ham ko‘ra olmaydi.</p>
+{% endblock %}

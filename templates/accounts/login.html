@@ -1,0 +1,39 @@
+{% extends 'accounts/_auth_layout.html' %}
+{% block title %}Kirish{% endblock %}
+{% block tabs %}{% include 'accounts/_tabs.html' with active='login' %}{% endblock %}
+{% block head %}
+<h1>Xush kelibsiz 👋</h1>
+<p class="sub">Bulutli fayl omboringizga kiring</p>
+{% endblock %}
+{% block form %}
+<form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if form.non_field_errors %}<div class="alert alert-error"><span>⛔</span><span>{% for e in form.non_field_errors %}{{ e }}{% endfor %}</span></div>{% endif %}
+    <div class="field">
+        <label for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {% for e in form.email.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="field">
+        <div class="label-row">
+            <label for="{{ form.password.id_for_label }}">Parol</label>
+            <a href="{% url 'password_reset' %}">Parolni unutdingizmi?</a>
+        </div>
+        {{ form.password }}
+        {% for e in form.password.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    </div>
+    <button type="submit" class="btn block">Kirish</button>
+</form>
+<div class="divider">yoki</div>
+{% if google_enabled %}
+<a href="{% url 'google_login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn google block">
+    {% include 'accounts/_google_icon.html' %} Google bilan kirish
+</a>
+{% else %}
+<button type="button" class="btn google block" disabled title="GOOGLE_CLIENT_ID sozlanmagan">
+    {% include 'accounts/_google_icon.html' %} Google bilan kirish
+</button>
+<p class="hint center">Yoqish uchun <code>.env</code> faylida <code>GOOGLE_CLIENT_ID</code> va <code>GOOGLE_CLIENT_SECRET</code> ni to‘ldiring.</p>
+{% endif %}
+{% endblock %}

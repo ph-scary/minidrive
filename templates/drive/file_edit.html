@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Tahrirlash{% endblock %}
+{% block content %}
+<a href="{% url 'file_detail' file.pk %}" class="back">← {{ file.name }}</a>
+<div class="page-head"><div><h1>Faylni tahrirlash</h1><p>Nomi, izohi yoki yangi versiyasini yuklang.</p></div></div>
+<form method="post" enctype="multipart/form-data" class="card card-body narrow-card" novalidate>{% csrf_token %}
+    {% include '_form.html' %}
+    <div class="row"><button class="btn">Saqlash</button><a href="{% url 'file_detail' file.pk %}" class="btn secondary">Bekor qilish</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends 'accounts/_card_page.html' %}
+{% block title %}Zaxira kodlar{% endblock %}
+{% block heading %}Zaxira kodlar{% endblock %}
+{% block sub %}Telefoningiz yo‘qolsa, shu kodlar bilan kirasiz. Har biri bir marta ishlaydi.{% endblock %}
+{% block form %}
+<div class="alert alert-warning"><span>⚠️</span><span>Kodlar boshqa ko‘rsatilmaydi — hozir xavfsiz joyga saqlab qo‘ying. Bazada ular faqat xesh ko‘rinishida turadi.</span></div>
+<ul class="codes">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ul>
+<div class="row"><button type="button" class="btn secondary" data-copy="{{ codes|join:' ' }}">📋 Nusxa olish</button><a href="{% url 'profile' %}" class="btn">Saqladim</a></div>
+{% endblock %}

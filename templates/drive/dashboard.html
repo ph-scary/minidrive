@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load humanize_size ui %}
+{% block title %}Bosh sahifa{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ greeting }}, {{ user.display_name }} 👋</h1>
+        <p>Bugun nima qilamiz? Fayllaringiz va akkaunt xavfsizligi holati shu yerda.</p>
+    </div>
+    <div class="row">
+        <a href="{% url 'file_list' %}#upload" class="btn">⬆️ Fayl yuklash</a>
+    </div>
+</div>
+
+{% if not user.totp_enabled %}
+<div class="alert alert-warning"><span>⚠️</span><span>Akkauntingiz ikki faktorli autentifikatsiya bilan himoyalanmagan. <a href="{% url 'totp_setup' %}">Hozir yoqing →</a></span></div>
+{% endif %}
+{% if not user.email_verified %}
+<div class="alert alert-info"><span>✉️</span><span>Email manzilingiz hali tasdiqlanmagan. Tasdiqlash havolasi emailingizga yuborilgan — <a href="{% url 'profile' %}">qayta yuborish</a>.</span></div>
+{% endif %}
+
+<div class="stats">
+    <div class="card stat"><div class="stat-ico">📁</div><div><b>{{ stats.mine }}</b><span>Mening fayllarim</span></div></div>
+    <div class="card stat"><div class="stat-ico cyan">🤝</div><div><b>{{ stats.shared }}</b><span>Men bilan ulashilgan</span></div></div>
+    <div class="card stat"><div class="stat-ico green">🔗</div><div><b>{{ stats.links }}</b><span>Faol havolalar</span></div></div>
+    <div class="card stat"><div class="stat-ico amber">💾</div><div><b>{{ stats.used|filesize }}</b><span>Band qilingan joy</span></div></div>
+</div>
+
+<div class="grid grid-main">
+    <div class="card">
+        <div class="card-head">
+            <h2>🕘 So‘nggi fayllar</h2>
+            <a href="{% url 'file_list' %}" class="btn ghost sm">Barchasi →</a>
+        </div>
+        {% if recent %}
+        <div class="table-wrap"><table>
+            <thead><tr><th>Nomi</th><th>Rolim</th><th>Hajmi</th><th>O‘zgartirilgan</th></tr></thead>
+            <tbody>
+            {% for a in recent %}
+            <tr>
+                <td><a href="{% url 'file_detail' a.file.pk %}" class="file-name"><span class="file-ico">📄</span>{{ a.file.name|truncatechars:40 }}</a></td>
+                <td><span class="role role-{{ a.role.code }}">{{ a.role.name }}</span></td>
+                <td class="nowrap">{{ a.file.size|filesize }}</td>
+                <td class="nowrap muted">{{ a.file.updated_at|ago }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% else %}
+        <div class="empty"><span class="big">📭</span>Hali fayl yo‘q. <a href="{% url 'file_list' %}#upload">Birinchi faylni yuklang</a>.</div>
+        {% endif %}
+    </div>
+
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><h2>🛡️ Xavfsizlik holati</h2><a href="{% url 'profile' %}" class="btn ghost sm">Sozlash →</a></div>
+            <ul class="list">
+                <li><span class="grow">Parol (Argon2id)</span>{% if user.has_usable_password %}<span class="badge ok">o‘rnatilgan</span>{% else %}<span class="badge">faqat Google</span>{% endif %}</li>
+                <li><span class="grow">Ikki faktorli autentifikatsiya</span>{% if user.totp_enabled %}<span class="badge ok">yoqilgan</span>{% else %}<span class="badge warn">o‘chirilgan</span>{% endif %}</li>
+                <li><span class="grow">Email</span>{% if user.email_verified %}<span class="badge ok">tasdiqlangan</span>{% else %}<span class="badge warn">tasdiqlanmagan</span>{% endif %}</li>
+                <li><span class="grow">Google akkaunt</span>{% if user.google_sub %}<span class="badge ok">bog‘langan</span>{% else %}<span class="badge">bog‘lanmagan</span>{% endif %}</li>
+                <li><span class="grow">Faol sessiyalar</span><span class="badge info">{{ session_count }}</span></li>
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2>📜 So‘nggi faollik</h2></div>
+            {% if events %}
+            <ul class="list">
+                {% for e in events %}
+                <li>
+                    <span class="dot {{ e.result }}"></span>
+                    <span class="grow">{{ e.action|event_label }}<span class="meta"> · {{ e.ip|default:"—" }}</span></span>
+                    <span class="meta nowrap">{{ e.timestamp|ago }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}<div class="empty">Hozircha hodisa yo‘q.</div>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

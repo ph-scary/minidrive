@@ -1,0 +1,21 @@
+{% extends 'accounts/_card_page.html' %}
+{% block title %}2FA ni yoqish{% endblock %}
+{% block heading %}Ikki faktorli autentifikatsiyani yoqish{% endblock %}
+{% block sub %}Google Authenticator, Microsoft Authenticator yoki shunga o‘xshash ilova kerak.{% endblock %}
+{% block form %}
+<ol class="steps">
+    <li>Ilovada <b>“+” → QR kodni skanerlash</b> ni tanlang va quyidagi kodni skanerlang.</li>
+    <li>Ilova ko‘rsatgan 6 xonali kodni pastga kiriting.</li>
+</ol>
+<div class="qr">{{ qr_svg|safe }}</div>
+<p class="hint center mb">Skanerlab bo‘lmasa, kalitni qo‘lda kiriting:<br><code class="secret">{{ secret }}</code></p>
+<form method="post" novalidate>
+    {% csrf_token %}
+    <div class="field">
+        <label for="id_code">6 xonali kod</label>
+        <input type="text" name="code" id="id_code" class="otp-input" maxlength="6" autocomplete="one-time-code" inputmode="numeric" autofocus required placeholder="000000">
+        {% for e in form.code.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="row"><button type="submit" class="btn">Tasdiqlash va yoqish</button><a href="{% url 'profile' %}" class="btn secondary">Bekor qilish</a></div>
+</form>
+{% endblock %}

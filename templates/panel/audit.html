@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Audit jurnali{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Audit jurnali</h1><p>Kirish, chiqish, xato urinishlar, rol o‘zgarishlari va rad etilgan so‘rovlar. Parol, token va kalitlar yozilmaydi.</p></div>
+</div>
+
+{% if chain.ok %}
+<div class="chain ok"><span class="big">🔗</span><div><b>Zanjir butun.</b> {{ chain.count }} ta yozuvning har biri oldingisining SHA-256 xeshiga bog‘langan — hech biri o‘zgartirilmagan yoki o‘chirilmagan.</div></div>
+{% else %}
+<div class="chain bad"><span class="big">⚠️</span><div><b>Zanjir buzilgan!</b> #{{ chain.broken_at }} yozuvdan boshlab xesh mos kelmayapti — jurnal bazada to‘g‘ridan-to‘g‘ri o‘zgartirilgan.</div></div>
+{% endif %}
+
+<form method="get" class="card card-body inline-form mb">
+    <input type="search" name="action" value="{{ action }}" placeholder="Hodisa (masalan: login)" aria-label="Hodisa">
+    <input type="search" name="who" value="{{ who }}" placeholder="Email yoki IP" aria-label="Foydalanuvchi">
+    <select name="result" aria-label="Natija">
+        <option value="">Barcha natijalar</option>
+        {% for v, label in results %}<option value="{{ v }}" {% if v == result %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn">Filtrlash</button>
+    {% if action or who or result %}<a href="{% url 'panel_audit' %}" class="btn secondary">Tozalash</a>{% endif %}
+</form>
+
+<div class="card">
+    <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Vaqt</th><th>Foydalanuvchi · IP</th><th>Hodisa</th><th>Natija</th><th>Obyekt va tafsilot</th><th>Xesh</th></tr></thead>
+        <tbody>
+        {% for e in logs %}
+        <tr>
+            <td class="muted">{{ e.pk }}</td>
+            <td class="nowrap">{{ e.timestamp|date:"d.m.Y H:i:s" }}</td>
+            <td class="cell-wrap">{% if e.user_id %}<a href="{% url 'panel_user_detail' e.user_id %}">{{ e.actor_email }}</a>{% else %}{{ e.actor_email|default:"—" }}{% endif %}<br><span class="small muted">{{ e.ip|default:"—" }}</span></td>
+            <td>{{ e.action|event_label }}<br><code class="small">{{ e.action }}</code></td>
+            <td><span class="badge {% if e.result == 'success' %}ok{% elif e.result == 'denied' %}danger{% else %}warn{% endif %}">{{ e.get_result_display }}</span></td>
+            <td class="cell-wrap small">{{ e.target|default:"—" }}{% if e.details %}<br><span class="muted">{% for k, v in e.details.items %}{{ k }}={{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</td>
+            <td class="hash" title="{{ e.hash }}">{{ e.hash|slice:":10" }}…</td>
+        </tr>
+        {% empty %}<tr><td colspan="7"><div class="empty">Yozuv yo‘q.</div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% load humanize_size ui %}
+<div class="card">
+    <div class="auth-icon center-icon">📄</div>
+    <h1 class="break">{{ file.name }}</h1>
+    <p class="muted">{{ file.size|filesize }} · {{ file.owner.display_name }} ulashgan</p>
+    <p class="hint mb">Havola {{ link.expires_at|date:"d.m.Y H:i" }} gacha amal qiladi ({{ link.expires_at|left }} qoldi).</p>
+    <a href="{% url 'shared_download' token %}" class="btn block">⬇️ Yuklab olish</a>
+    <p class="hint mt">🔒 Havola HMAC bilan imzolangan; muddati tugagach yoki egasi bekor qilsa ishlamaydi.</p>
+</div>

@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% load humanize_size ui %}
+{% block title %}{{ file.name }}{% endblock %}
+{% block content %}
+<a href="{% url 'file_list' %}" class="back">← Fayllarim</a>
+<div class="page-head">
+    <div>
+        <h1 class="break">📄 {{ file.name }}</h1>
+        <p>Egasi: {{ file.owner.display_name }} · Mening rolim: <span class="role role-{{ access.role.code }}">{{ access.role.name }}</span></p>
+    </div>
+    <div class="row">
+        {% if can.download %}<a href="{% url 'file_download' file.pk %}" class="btn">⬇️ Yuklab olish</a>{% endif %}
+        {% if can.update %}<a href="{% url 'file_edit' file.pk %}" class="btn secondary">✏️ Tahrirlash</a>{% endif %}
+        {% if can.delete %}
+        <form method="post" action="{% url 'file_delete' file.pk %}">{% csrf_token %}
+            <button class="btn danger" data-confirm="Faylni butunlay o‘chirasizmi? Bu amalni qaytarib bo‘lmaydi.">🗑 O‘chirish</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid grid-main">
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><h2>ℹ️ Ma’lumot</h2></div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>Hajmi</dt><dd>{{ file.size|filesize }}</dd>
+                    <dt>Turi</dt><dd><code>{{ file.content_type }}</code></dd>
+                    <dt>Yuklangan</dt><dd>{{ file.created_at|date:"d.m.Y H:i" }}</dd>
+                    <dt>O‘zgartirilgan</dt><dd>{{ file.updated_at|date:"d.m.Y H:i" }}{% if file.updated_by %} · {{ file.updated_by.display_name }}{% endif %}</dd>
+                    <dt>Izoh</dt><dd>{{ file.description|default:"—"|linebreaksbr }}</dd>
+                </dl>
+            </div>
+        </div>
+
+        {% if can.share_link %}
+        <div class="card">
+            <div class="card-head">
+                <h2>🔗 Muddatli ulashish havolasi</h2>
+                <form method="post" action="{% url 'link_create' file.pk %}" class="inline-form">{% csrf_token %}
+                    <label for="id_hours" class="small muted">Muddat (soat)</label> {{ link_form.hours }}
+                    <button class="btn sm">Havola yaratish</button>
+                </form>
+            </div>
+            <div class="card-body"><p class="muted small">Havola HMAC-SHA256 bilan imzolangan va ko‘pi bilan 24 soat amal qiladi. Uni ochgan har kim faylni login qilmasdan yuklab oladi, shuning uchun faqat ishonchli odamga yuboring.</p></div>
+            {% if links %}
+            <div class="table-wrap"><table>
+                <thead><tr><th>Havola</th><th>Amal qiladi</th><th>Holat</th><th>Ishlatilgan</th><th></th></tr></thead>
+                <tbody>
+                {% for link, token in links %}
+                
+                <tr>
+                    <td>{% if not link.revoked_at and link.expires_at > now %}
+                        <button type="button" class="btn secondary sm" data-copy-link="{% url 'shared_view' token %}">📋 Nusxa olish</button>
+                        {% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="nowrap">{{ link.expires_at|date:"d.m.Y H:i" }}</td>
+                    <td>{% if link.revoked_at %}<span class="badge danger">bekor qilingan</span>
+                        {% elif link.expires_at <= now %}<span class="badge warn">muddati tugagan</span>
+                        {% else %}<span class="badge ok">faol · {{ link.expires_at|left }}</span>{% endif %}</td>
+                    <td>{{ link.use_count }} marta</td>
+                    <td>{% if not link.revoked_at and link.expires_at > now %}
+                        <form method="post" action="{% url 'link_revoke' file.pk link.pk %}">{% csrf_token %}
+                            <button class="btn danger sm">Bekor qilish</button></form>{% endif %}</td>
+                </tr>
+                
+                {% endfor %}
+                </tbody>
+            </table></div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="stack">
+        {% if can.share %}
+        <div class="card">
+            <div class="card-head"><h2>🤝 Kirish huquqlari</h2></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'share_add' file.pk %}" class="share-form">{% csrf_token %}
+                    {{ share_form.email }}
+                    {{ share_form.role }}
+                    <button class="btn">Ulashish</button>
+                </form>
+            </div>
+            <ul class="list access-list">
+                {% for a in accesses %}
+                <li>
+                    <span class="avatar">{{ a.user.display_name|slice:":1"|upper }}</span>
+                    <span class="grow">{{ a.user.display_name }}<br><small class="meta">{{ a.user.email }}</small></span>
+                    {% if a.role.code == 'owner' %}
+                    <span class="role role-owner">Egasi</span>
+                    {% else %}
+                    <form method="post" action="{% url 'share_update' file.pk a.pk %}">{% csrf_token %}
+                        <select name="role" data-autosubmit aria-label="Rol">
+                            <option value="editor" {% if a.role.code == 'editor' %}selected{% endif %}>Muharrir</option>
+                            <option value="viewer" {% if a.role.code == 'viewer' %}selected{% endif %}>Ko‘ruvchi</option>
+                        </select>
+                    </form>
+                    <form method="post" action="{% url 'share_remove' file.pk a.pk %}">{% csrf_token %}
+                        <button class="icon-btn" title="Kirishni olib tashlash" data-confirm="Kirishni olib tashlaysizmi?">✕</button>
+                    </form>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <div class="card">
+            <div class="card-head"><h2>🔒 Sizning huquqlaringiz</h2></div>
+            <ul class="list">
+                <li><span class="grow">Ko‘rish va yuklab olish</span>{% if can.download %}<span class="badge ok">ha</span>{% else %}<span class="badge">yo‘q</span>{% endif %}</li>
+                <li><span class="grow">Tahrirlash</span>{% if can.update %}<span class="badge ok">ha</span>{% else %}<span class="badge">yo‘q</span>{% endif %}</li>
+                <li><span class="grow">O‘chirish</span>{% if can.delete %}<span class="badge ok">ha</span>{% else %}<span class="badge">yo‘q</span>{% endif %}</li>
+                <li><span class="grow">Ulashish va havola</span>{% if can.share %}<span class="badge ok">ha</span>{% else %}<span class="badge">yo‘q</span>{% endif %}</li>
+            </ul>
+            <div class="card-body"><p class="hint">ABAC qoidasi: faylni faqat uning <b>egasi</b> o‘chiradi va ulashadi. Bu tekshiruv serverda bajariladi, tugmani yashirish faqat qulaylik uchun.</p></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

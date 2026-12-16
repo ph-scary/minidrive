@@ -1,0 +1,19 @@
+{% load humanize_size %}
+{% if items %}
+<div class="table-wrap"><table>
+    <thead><tr><th>Nomi</th>{% if show_owner %}<th>Egasi</th>{% endif %}<th>Rolim</th><th>Hajmi</th><th>O‘zgartirilgan</th></tr></thead>
+    <tbody>
+    {% for a in items %}
+    <tr>
+        <td><a href="{% url 'file_detail' a.file.pk %}" class="file-name"><span class="file-ico">📄</span>{{ a.file.name|truncatechars:60 }}</a></td>
+        {% if show_owner %}<td>{{ a.file.owner.display_name }}</td>{% endif %}
+        <td><span class="role role-{{ a.role.code }}">{{ a.role.name }}</span></td>
+        <td class="nowrap">{{ a.file.size|filesize }}</td>
+        <td class="nowrap muted">{{ a.file.updated_at|date:"d.m.Y H:i" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{% else %}
+<div class="empty"><span class="big">{{ icon|default:"📭" }}</span>{{ empty }}</div>
+{% endif %}

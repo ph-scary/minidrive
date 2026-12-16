@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block content %}
+<a href="{% url 'profile' %}" class="back">← Profil va xavfsizlik</a>
+<div class="page-head"><div><h1>{% block heading %}{% endblock %}</h1><p>{% block sub %}{% endblock %}</p></div></div>
+<div class="card card-body narrow-card">{% block form %}{% endblock %}</div>
+{% endblock %}

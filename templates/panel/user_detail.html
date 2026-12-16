@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load ui humanize_size %}
+{% block title %}{{ target.display_name }}{% endblock %}
+{% block content %}
+<a href="{% url 'panel_users' %}" class="back">← Foydalanuvchilar</a>
+<div class="page-head">
+    <div class="row">
+        <span class="avatar lg">{{ target.display_name|initials }}</span>
+        <div><h1>{{ target.display_name }}</h1><p>{{ target.email }} · ID {{ target.pk }}</p></div>
+    </div>
+</div>
+
+{% if is_self %}
+<div class="alert alert-info"><span>ℹ️</span><span>Bu sizning hisobingiz — o‘z rolingizni o‘zgartirish va o‘zingizni bloklash taqiqlangan (C5). Server bunday so‘rovni rad etadi va jurnalga yozadi.</span></div>
+{% endif %}
+
+<div class="grid grid-main">
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><h2>🎭 Tizim rollari</h2></div>
+            <ul class="list">
+                {% for role, has in roles %}
+                <li>
+                    <span class="grow"><b>{{ role.name }}</b> <code>{{ role.code }}</code><br>
+                        <span class="meta">{% for p in role.permissions.all %}{{ p.code }}{% if not forloop.last %}, {% endif %}{% empty %}ruxsat yo‘q{% endfor %}</span></span>
+                    {% if has %}<span class="badge ok">berilgan</span>{% endif %}
+                    <form method="post" action="{% if has %}{% url 'panel_role_revoke' target.pk %}{% else %}{% url 'panel_role_grant' target.pk %}{% endif %}">{% csrf_token %}
+                        <input type="hidden" name="role" value="{{ role.code }}">
+                        <input type="hidden" name="back" value="detail">
+                        <button class="btn sm {% if has %}danger{% else %}secondary{% endif %}" {% if is_self %}disabled title="O‘z rolingizni o‘zgartira olmaysiz"{% endif %} {% if has %}data-confirm="“{{ role.name }}” rolini olasizmi?"{% endif %}>{% if has %}Olish{% else %}Berish{% endif %}</button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><h2>💻 Faol sessiyalar <span class="count">{{ sessions|length }}</span></h2></div>
+            <ul class="list">
+                {% for s in sessions %}
+                <li>
+                    <span class="grow"><b>{{ s.user_agent|device }}</b>{% if s.session_key == current_key %} <span class="badge info">sizning joriy sessiyangiz</span>{% endif %}<br>
+                        <span class="meta">{{ s.ip }} · {{ s.auth_method|method_label }} · faollik: {{ s.last_seen|ago }}</span></span>
+                    {% if s.session_key != current_key %}
+                    <form method="post" action="{% url 'panel_session_terminate' s.pk %}">{% csrf_token %}
+                        <input type="hidden" name="back" value="detail">
+                        <button class="btn danger sm">Yakunlash</button></form>
+                    {% endif %}
+                </li>
+                {% empty %}<li class="muted">Faol sessiya yo‘q.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><h2>📜 Faollik tarixi</h2><a href="{% url 'panel_audit' %}?who={{ target.email|urlencode }}" class="btn ghost sm">Audit jurnalida →</a></div>
+            {% if events %}
+            <div class="table-wrap"><table>
+                <thead><tr><th>Vaqt</th><th>Hodisa</th><th>Natija</th><th>IP</th><th>Obyekt</th></tr></thead>
+                <tbody>
+                {% for e in events %}
+                <tr>
+                    <td class="nowrap">{{ e.timestamp|date:"d.m.Y H:i:s" }}</td>
+                    <td>{{ e.action|event_label }}</td>
+                    <td><span class="badge {% if e.result == 'success' %}ok{% elif e.result == 'denied' %}danger{% else %}warn{% endif %}">{{ e.get_result_display }}</span></td>
+                    <td><code>{{ e.ip|default:"—" }}</code></td>
+                    <td class="small muted">{{ e.target|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+            {% else %}<div class="empty">Hodisa yo‘q.</div>{% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h2>📋 Holat</h2></div>
+        <div class="card-body">
+            <dl class="kv">
+                <dt>Holat</dt><dd>{% if not target.is_active %}<span class="badge danger">bloklangan</span>{% elif target.is_locked %}<span class="badge warn">vaqtincha qulf</span>{% else %}<span class="badge ok">faol</span>{% endif %}</dd>
+                <dt>Email</dt><dd>{% if target.email_verified %}<span class="badge ok">tasdiqlangan</span>{% else %}<span class="badge warn">tasdiqlanmagan</span>{% endif %}</dd>
+                <dt>2FA</dt><dd>{% if target.totp_enabled %}<span class="badge ok">yoqilgan</span>{% else %}<span class="badge">o‘chirilgan</span>{% endif %}</dd>
+                <dt>Google</dt><dd>{% if target.google_sub %}<span class="badge info">bog‘langan</span>{% else %}<span class="badge">yo‘q</span>{% endif %}</dd>
+                <dt>Parol</dt><dd>{% if target.has_usable_password %}Argon2id xesh{% else %}o‘rnatilmagan{% endif %}</dd>
+                <dt>Xato urinishlar</dt><dd>{{ target.failed_login_count }}</dd>
+                <dt>Ro‘yxatdan o‘tgan</dt><dd>{{ target.date_joined|date:"d.m.Y H:i" }}</dd>
+                <dt>Oxirgi kirish</dt><dd>{{ target.last_login|date:"d.m.Y H:i"|default:"—" }}</dd>
+                <dt>Fayllari</dt><dd>{{ owned.n }} ta · {{ owned.size|default:0|filesize }}</dd>
+                <dt>Ulashilgan</dt><dd>{{ shared_count }} ta</dd>
+            </dl>
+            {% if not is_self %}
+            <div class="row mt">
+                <form method="post" action="{% url 'panel_user_block' target.pk %}">{% csrf_token %}
+                    <input type="hidden" name="back" value="detail">
+                    {% if target.is_active %}
+                    <button class="btn danger" data-confirm="Foydalanuvchini bloklaysizmi? Uning barcha sessiyalari yopiladi.">⛔ Bloklash</button>
+                    {% else %}
+                    <button class="btn">✅ Blokdan chiqarish</button>
+                    {% endif %}
+                </form>
+                {% if target.is_locked %}
+                <form method="post" action="{% url 'panel_user_unlock' target.pk %}">{% csrf_token %}
+                    <input type="hidden" name="back" value="detail">
+                    <button class="btn secondary">🔓 Qulfni ochish</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

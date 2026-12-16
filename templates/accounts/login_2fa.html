@@ -1,0 +1,18 @@
+{% extends 'accounts/_auth_layout.html' %}
+{% block title %}Ikki faktorli tasdiqlash{% endblock %}
+{% block icon %}📱{% endblock %}
+{% block heading %}Ikki faktorli tasdiqlash{% endblock %}
+{% block sub %}Autentifikator ilovangizdagi 6 xonali kodni kiriting. Telefon yo‘q bo‘lsa — zaxira kodlardan birini.{% endblock %}
+{% block form %}
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-error"><span>⛔</span><span>{% for e in form.non_field_errors %}{{ e }}{% endfor %}</span></div>{% endif %}
+    <div class="field">
+        <label for="{{ form.code.id_for_label }}">Kod</label>
+        <input type="text" name="code" id="{{ form.code.id_for_label }}" class="otp-input" maxlength="20" autocomplete="one-time-code" inputmode="numeric" autofocus required placeholder="000000">
+        {% for e in form.code.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    </div>
+    <button type="submit" class="btn block">Tasdiqlash</button>
+</form>
+<div class="auth-links"><a href="{% url 'login' %}">← Orqaga</a><span class="muted small">Kod 5 daqiqa ichida kiritilishi kerak</span></div>
+{% endblock %}

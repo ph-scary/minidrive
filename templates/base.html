@@ -1,0 +1,64 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MiniDrive — bulutli fayl ombori: xavfsiz saqlash, rollar bo‘yicha ulashish va muddatli havolalar.">
+    <title>{% block title %}MiniDrive{% endblock %} · MiniDrive</title>
+    <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+{% include '_messages.html' %}
+{% block body %}
+{% if user.is_authenticated %}
+{% with u=request.resolver_match.url_name %}
+<div class="mobile-bar">
+    <a href="{% url 'dashboard' %}" class="brand"><span class="brand-logo">☁️</span> MiniDrive</a>
+    <button type="button" data-sidebar-toggle aria-label="Menyu">☰</button>
+</div>
+<div class="app">
+    <aside class="sidebar" id="sidebar">
+        <a href="{% url 'dashboard' %}" class="brand">
+            <span class="brand-logo">☁️</span>
+            <span>MiniDrive<small>Bulutli fayl ombori</small></span>
+        </a>
+        <nav class="nav">
+            <div class="nav-label">Asosiy</div>
+            <a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' %}active{% endif %}"><span class="ico">🏠</span> Bosh sahifa</a>
+            <a href="{% url 'file_list' %}" class="{% if u == 'file_list' or u == 'file_detail' or u == 'file_edit' %}active{% endif %}"><span class="ico">📁</span> Fayllarim</a>
+            <a href="{% url 'profile' %}" class="{% if u == 'profile' or u == 'totp_setup' or u == 'change_password' or u == 'backup_codes_regenerate' %}active{% endif %}"><span class="ico">🛡️</span> Xavfsizlik</a>
+            {% if user.is_admin %}
+            <div class="nav-label">Administrator</div>
+            <a href="{% url 'panel_users' %}" class="{% if u == 'panel_users' or u == 'panel_user_detail' %}active{% endif %}"><span class="ico">👥</span> Foydalanuvchilar</a>
+            <a href="{% url 'panel_sessions' %}" class="{% if u == 'panel_sessions' %}active{% endif %}"><span class="ico">💻</span> Faol sessiyalar</a>
+            <a href="{% url 'panel_audit' %}" class="{% if u == 'panel_audit' %}active{% endif %}"><span class="ico">📜</span> Audit jurnali</a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-foot">
+            <span class="avatar">{{ user.display_name|initials }}</span>
+            <div class="who">
+                <strong title="{{ user.email }}">{{ user.display_name }}</strong>
+                <span>{% for ur in user.system_roles.all %}{{ ur.role.name }}{% if not forloop.last %}, {% endif %}{% empty %}rolsiz{% endfor %}</span>
+            </div>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+                <button type="submit" class="logout-btn" title="Chiqish" aria-label="Chiqish">⎋</button>
+            </form>
+        </div>
+    </aside>
+    <main class="main">
+        <div class="content">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+{% endwith %}
+{% else %}
+<div class="solo">
+    {% block solo %}{% endblock %}
+</div>
+{% endif %}
+{% endblock %}
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
