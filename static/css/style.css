@@ -280,6 +280,20 @@ tr.clickable { cursor: pointer; }
 @keyframes slide { from { transform: translateY(-8px); opacity: 0; } }
 
 /* ---------- Moslashuvchanlik ---------- */
+/* ---------- Ochiq hujjat sahifasi (maxfiylik siyosati) ---------- */
+.doc-page { max-width: 780px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.doc-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+.doc-brand, .doc-brand:hover { color: var(--text); padding: 0; }
+.doc { padding: 2rem 2.2rem; }
+.doc h1 { font-size: 1.8rem; font-weight: 800; }
+.doc-meta { color: var(--muted); font-size: .85rem; margin: .3rem 0 1.4rem; }
+.doc h2 { font-size: 1.1rem; font-weight: 700; margin: 1.8rem 0 .6rem; }
+.doc p + p { margin-top: .6rem; }
+.doc ul { padding-left: 1.25rem; margin: .5rem 0; }
+.doc li + li { margin-top: .4rem; }
+.auth-hero footer a { color: #94a3b8; text-decoration: underline; white-space: nowrap; }
+@media (max-width: 600px) { .doc { padding: 1.3rem 1.1rem; } .doc h1 { font-size: 1.45rem; } }
+
 @media (max-width: 960px) {
     .grid-main { grid-template-columns: 1fr; }
     .auth { grid-template-columns: 1fr; }

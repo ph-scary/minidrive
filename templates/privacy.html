@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Maxfiylik siyosati{% endblock %}
+{% block body %}
+<div class="doc-page">
+    <header class="doc-top">
+        <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}" class="brand doc-brand">
+            <span class="brand-logo">☁️</span> MiniDrive
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}" class="btn secondary sm">
+            {% if user.is_authenticated %}← Bosh sahifa{% else %}← Kirish{% endif %}
+        </a>
+    </header>
+
+    <article class="card doc">
+        <h1>Maxfiylik siyosati</h1>
+        <p class="doc-meta">Oxirgi yangilanish: 2026-yil 16-dekabr</p>
+
+        <p>MiniDrive — bulutli fayl ombori. U «Foydalanishlarni boshqarish» fani bo‘yicha o‘quv loyihasi sifatida
+            ishlab chiqilgan (muallif: Dexqonboyev Burxoniddin). Bu sahifa qanday ma’lumotlar saqlanishi,
+            nima uchun kerakligi va qanday himoyalanishini tushuntiradi.</p>
+
+        <h2>1. Qanday ma’lumotlar saqlanadi</h2>
+        <ul>
+            <li><b>Akkaunt:</b> email manzilingiz va siz kiritgan ism.</li>
+            <li><b>Parol:</b> parolning o‘zi saqlanmaydi — faqat uning Argon2id xeshi saqlanadi.
+                Xeshdan parolni qayta tiklab bo‘lmaydi.</li>
+            <li><b>Google orqali kirish:</b> Google bizga faqat emailingiz, ismingiz va Google akkauntingizning
+                ichki identifikatorini beradi. Google parolingizni biz hech qachon ko‘rmaymiz. Kontaktlaringiz,
+                Gmail xatlaringiz yoki Google Drive fayllaringizga kirish so‘ralmaydi.</li>
+            <li><b>Ikki bosqichli himoya (2FA):</b> yoqsangiz, kod generatsiyasi uchun maxfiy kalit va zaxira kodlar
+                saqlanadi (zaxira kodlar xeshlangan holda).</li>
+            <li><b>Fayllar:</b> siz yuklagan fayllar (har biri {{ max_upload_mb }} MB gacha) va ularning nomlari.</li>
+            <li><b>Sessiyalar:</b> faol kirishlaringizning IP manzili, brauzer nomi va vaqti — ularni profilingizda
+                ko‘rib, istalganini yakunlashingiz uchun.</li>
+            <li><b>Xavfsizlik jurnali:</b> kirish, chiqish, fayl yuklash, ulashish kabi amallar — vaqti, IP manzili
+                va natijasi bilan. Parol, token va kodlar jurnalga hech qachon yozilmaydi.</li>
+        </ul>
+
+        <h2>2. Ma’lumotlar nima uchun ishlatiladi</h2>
+        <ul>
+            <li>sizni tanib, akkauntingizga kiritish;</li>
+            <li>fayllaringizni saqlash va faqat siz ruxsat bergan odamlarga ko‘rsatish;</li>
+            <li>akkauntni buzib kirishga urinishlarni aniqlash va to‘xtatish (masalan, ko‘p marta noto‘g‘ri parol kiritilsa).</li>
+        </ul>
+        <p>Ma’lumotlar reklama uchun ishlatilmaydi, sotilmaydi va tahlil (analytics) xizmatlariga yuborilmaydi.</p>
+
+        <h2>3. Ma’lumotlar kimga beriladi</h2>
+        <p>Hech kimga. Faqat ikki tashqi xizmat ishtirok etadi:</p>
+        <ul>
+            <li><b>Google</b> — faqat siz «Google bilan kirish» tugmasini bossangiz, kirishni tasdiqlash uchun;</li>
+            <li><b>PythonAnywhere</b> — sayt va uning bazasi joylashgan hosting.</li>
+        </ul>
+        <p>Faylingizni boshqa foydalanuvchi faqat siz uni o‘sha odamga ulashsangiz yoki ulashish havolasini
+            yuborsangiz ko‘ra oladi.</p>
+
+        <h2>4. Ma’lumotlar qanday himoyalanadi</h2>
+        <ul>
+            <li>Sayt bilan aloqa faqat HTTPS orqali, shifrlangan holda bo‘ladi.</li>
+            <li>Fayllar ochiq papkada saqlanmaydi: har bir yuklab olishda ruxsatingiz server tomonida tekshiriladi.</li>
+            <li>Ulashish havolalari imzolangan, {{ share_hours }} soatdan keyin o‘z-o‘zidan eskiradi va istalgan
+                payt bekor qilinadi.</li>
+            <li>Sessiya {{ idle_minutes }} daqiqa harakatsizlikdan keyin va baribir {{ absolute_hours }} soatdan
+                so‘ng yakunlanadi.</li>
+            <li>Ko‘p marta noto‘g‘ri parol kiritilsa, akkaunt vaqtincha bloklanadi.</li>
+        </ul>
+
+        <h2>5. Cookie fayllar</h2>
+        <p>Faqat ikkita zarur cookie ishlatiladi: siz kirganingizni eslab qolish uchun sessiya cookie’si va
+            soxta so‘rovlardan (CSRF) himoya cookie’si. Kuzatuv yoki reklama cookie’lari yo‘q.</p>
+
+        <h2>6. Ma’lumotlar qancha saqlanadi</h2>
+        <ul>
+            <li>Akkaunt va fayllar — akkauntingiz mavjud ekan. Faylni o‘chirsangiz, u serverdan ham darhol o‘chiriladi.</li>
+            <li>Xavfsizlik jurnali — o‘zgartirib yoki o‘chirib bo‘lmaydigan qilib saqlanadi, chunki u buzib kirishga
+                urinishlarni tekshirish uchun kerak.</li>
+        </ul>
+
+        <h2>7. Sizning huquqlaringiz</h2>
+        <ul>
+            <li><b>Profil va xavfsizlik</b> sahifasida ismingizni o‘zgartirish, parolni almashtirish, 2FA ni
+                yoqish/o‘chirish, Google akkauntni uzish va faol sessiyalarni yakunlash mumkin.</li>
+            <li>Akkauntingizni butunlay o‘chirish yoki saqlangan ma’lumotlar nusxasini olish uchun sayt
+                administratoriga murojaat qiling.</li>
+        </ul>
+
+        <h2>8. O‘zgarishlar</h2>
+        <p>Siyosat o‘zgarsa, shu sahifa yangilanadi va yuqoridagi sana o‘zgaradi.</p>
+    </article>
+</div>
+{% endblock %}

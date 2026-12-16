@@ -37,6 +37,20 @@ def _finish_first_factor(request, user, method, next_url):
 
 
 # ---------------------------------------------------------------------------
+# Maxfiylik siyosati (ochiq sahifa: Google OAuth "Branding" talabi)
+# ---------------------------------------------------------------------------
+@login_not_required
+@require_http_methods(['GET'])
+def privacy(request):
+    return render(request, 'privacy.html', {
+        'max_upload_mb': settings.MAX_UPLOAD_SIZE // (1024 * 1024),
+        'share_hours': int(settings.SHARE_LINK_MAX_AGE.total_seconds() // 3600),
+        'idle_minutes': settings.SESSION_IDLE_TIMEOUT // 60,
+        'absolute_hours': settings.SESSION_ABSOLUTE_TIMEOUT // 3600,
+    })
+
+
+# ---------------------------------------------------------------------------
 # A1, A3: ro'yxatdan o'tish
 # ---------------------------------------------------------------------------
 @login_not_required
