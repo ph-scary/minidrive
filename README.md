@@ -38,7 +38,9 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"   # SHARE_LINK_SECR
 python manage.py make_admin sizning@email.uz
 ```
 
-Email xatlari (tasdiqlash, parolni tiklash) demo rejimida **server konsoliga** chiqadi.
+Email xatlari (tasdiqlash, parolni tiklash): `.env` da `EMAIL_HOST_USER` va `EMAIL_HOST_PASSWORD` berilsa — haqiqiy SMTP orqali yuboriladi (Gmail “App password”), berilmasa — **server konsoliga** chiqadi.
+
+Parol bilan ro‘yxatdan o‘tgan foydalanuvchi **emailni tasdiqlamaguncha kira olmaydi**: kirishga urinsa, yangi tasdiqlash havolasi yuboriladi (daqiqasiga ko‘pi bilan 1 ta). Google orqali kirganlarning emaili Google tomonidan tasdiqlangan hisoblanadi.
 
 > Saytni `http://localhost:8000` orqali oching. Cookie `Secure` bayrog‘i bilan beriladi; brauzerlar uni faqat `localhost` uchun oddiy HTTP orqali qabul qiladi.
 

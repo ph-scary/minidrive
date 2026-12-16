@@ -212,13 +212,28 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'      # serverda: python manage.py collect
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Xatlar (email tasdiqlash, parol tiklash) — demo uchun konsolga chiqariladi.
-MAILERS = {
-    'default': {
-        'BACKEND': env('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend'),
-    },
-}
-DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', 'noreply@minidrive.local')
+# Xatlar (email tasdiqlash, parol tiklash).
+# EMAIL_HOST_USER berilsa — haqiqiy SMTP (masalan Gmail + "App password"), aks holda konsolga chiqadi.
+_smtp_user = env('EMAIL_HOST_USER', '')
+if _smtp_user:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': env('EMAIL_HOST', 'smtp.gmail.com'),
+                'port': int(env('EMAIL_PORT', '587')),
+                'username': _smtp_user,
+                'password': env('EMAIL_HOST_PASSWORD', required=True),
+                'use_tls': True,
+                'timeout': 15,
+            },
+        },
+    }
+else:
+    MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}}
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', f'MiniDrive <{_smtp_user}>' if _smtp_user
+                         else 'noreply@minidrive.local')
+EMAIL_VERIFY_RESEND_COOLDOWN = 60   # soniya: tasdiqlash xatini qayta yuborish oralig'i
 SITE_URL = env('SITE_URL', 'http://localhost:8000')
 
 # D1: audit jurnali — jadvalga va logs/audit.log fayliga yoziladi

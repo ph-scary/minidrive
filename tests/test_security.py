@@ -2,9 +2,11 @@
 
 Ishga tushirish:  python manage.py test tests -v 2
 """
+import re
 import time
 from datetime import timedelta
 from unittest import mock
+from urllib.parse import urlparse
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -465,6 +467,9 @@ class T12_VariantRule(Base):
 # Majburiy talablar bo'yicha qo'shimcha testlar
 # ===========================================================================
 class AuthRequirements(TestCase):
+    def setUp(self):
+        cache.clear()      # tasdiqlash xati cooldown'i testlar orasida o'tib ketmasin
+
     def test_A2_password_stored_as_argon2id(self):
         user = make_user('hash@example.com')
         self.assertTrue(user.password.startswith('argon2$argon2id$'))
@@ -483,9 +488,45 @@ class AuthRequirements(TestCase):
                                          'password1': PASSWORD, 'password2': PASSWORD})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['new@example.com'])
+        # Email tasdiqlanmaguncha kirib bo'lmaydi
+        r = login(c, 'new@example.com')
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn('_auth_user_id', c.session)
+        # Xatdagi havola bosiladi -> email tasdiqlanadi -> kirish mumkin
+        link = re.search(r'https?://\S+', mail.outbox[0].body).group(0)
+        c.get(urlparse(link).path)
+        self.assertTrue(User.objects.get(email='new@example.com').email_verified)
         r = login(c, 'new@example.com')
         self.assertEqual(r.status_code, 302)
         self.assertEqual(c.get(reverse('file_list')).status_code, 200)
+
+    def test_A1_unverified_login_blocked_and_link_resent(self):
+        user = make_user('unv@example.com', verified=False)
+        r = login(Client(), 'unv@example.com')
+        self.assertContains(r, 'tasdiqlanmagan')
+        self.assertEqual(len(mail.outbox), 1)                     # yangi havola yuborildi
+        self.assertTrue(AuditLog.objects.filter(action='login_blocked', user=user).exists())
+        login(Client(), 'unv@example.com')                         # cooldown: spam yo'q
+        self.assertEqual(len(mail.outbox), 1)
+        # Noto'g'ri parol bilan tasdiqlanmaganlik oshkor qilinmaydi va xat ketmaydi
+        r = login(Client(), 'unv@example.com', password='Notogri-Parol-1!')
+        self.assertNotContains(r, 'tasdiqlanmagan')
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_A1_forged_or_expired_verify_link_rejected(self):
+        user = make_user('fake@example.com', verified=False)
+        from django.core import signing
+        forged = signing.dumps({'uid': user.pk, 'email': user.email}, salt='boshqa-salt')
+        Client().get(reverse('verify_email', args=[forged]))
+        user.refresh_from_db()
+        self.assertFalse(user.email_verified)
+
+    def test_A1_smtp_failure_does_not_crash_register(self):
+        with mock.patch('accounts.emails._django_send_mail', side_effect=OSError('smtp down')):
+            r = Client().post(reverse('register'), {'full_name': 'S', 'email': 's@example.com',
+                                                    'password1': PASSWORD, 'password2': PASSWORD})
+        self.assertEqual(r.status_code, 302)
 
     def test_A9_totp_required_and_not_reusable(self):
         import pyotp

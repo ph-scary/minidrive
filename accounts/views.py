@@ -70,10 +70,11 @@ def register_view(request):
                 user = User.objects.create_user(email, form.cleaned_data['password1'],
                                                 full_name=form.cleaned_data['full_name'])
                 UserRole.objects.create(user=user, role=Role.objects.get(code='user'))
-            emails.send_verification(user)
+            emails.send_verification(user, force=True)
             log_event(request, 'register', 'success', user=user, method='password')
-        messages.success(request, 'Ro‘yxatdan o‘tish so‘rovi qabul qilindi. Emailingizga tasdiqlash '
-                                  'havolasi yuborildi (demo: server konsolini qarang). Endi kirishingiz mumkin.')
+        messages.success(request, 'Ro‘yxatdan o‘tish so‘rovi qabul qilindi. Emailingizga tasdiqlash havolasi '
+                                  'yuborildi — havolani bosganingizdan keyin kira olasiz. Xat ko‘rinmasa, '
+                                  '“Spam” papkasini tekshiring.')
         return redirect('login')
     return render(request, 'accounts/register.html', {'form': form})
 
@@ -84,22 +85,26 @@ def verify_email(request, token):
         uid, email = emails.read_verification(token)
     except signing.BadSignature:
         log_event(request, 'email_verify', 'failure', reason='bad_or_expired_token')
-        messages.error(request, 'Tasdiqlash havolasi yaroqsiz yoki muddati o‘tgan.')
+        messages.error(request, 'Tasdiqlash havolasi yaroqsiz yoki muddati o‘tgan. Email va parol bilan '
+                                'kirishga urinib ko‘ring — yangi havola yuboriladi.')
         return redirect('login')
     user = User.objects.filter(pk=uid, email=email).first()
     if user and not user.email_verified:
         user.email_verified = True
         user.save(update_fields=['email_verified'])
         log_event(request, 'email_verify', 'success', user=user)
-    messages.success(request, 'Email tasdiqlandi.')
+    messages.success(request, 'Email tasdiqlandi.' if request.user.is_authenticated
+                     else 'Email tasdiqlandi. Endi kirishingiz mumkin.')
     return redirect('profile' if request.user.is_authenticated else 'login')
 
 
 @require_POST
 def resend_verification(request):
     if not request.user.email_verified:
-        emails.send_verification(request.user)
-        messages.info(request, 'Tasdiqlash xati qayta yuborildi (demo: server konsoli).')
+        if emails.send_verification(request.user):
+            messages.info(request, 'Tasdiqlash xati qayta yuborildi.')
+        else:
+            messages.error(request, 'Xat yuborilmadi: biroz kutib qayta urinib ko‘ring.')
     return redirect('profile')
 
 
@@ -133,6 +138,13 @@ def login_view(request):
         elif not user.is_active:
             log_event(request, 'login_blocked', 'denied', user=user, reason='account_disabled')
             form.add_error(None, 'Akkaunt administrator tomonidan bloklangan.')
+        elif not user.email_verified:
+            # Parol to'g'ri, lekin email egaligi hali isbotlanmagan: kirish yo'q, havola qayta yuboriladi
+            sent = emails.send_verification(user)
+            log_event(request, 'login_blocked', 'denied', user=user, reason='email_unverified', mail_sent=sent)
+            form.add_error(None, 'Email manzilingiz hali tasdiqlanmagan. Pochtangizdagi havolani bosing'
+                                 + (' — yangi havola hozir yuborildi.' if sent else '.')
+                                 + ' Xat ko‘rinmasa, “Spam” papkasini tekshiring.')
         else:
             return _finish_first_factor(request, user, 'password', next_url)
 
@@ -227,7 +239,7 @@ def password_reset(request):
                   account_exists=user is not None)
         # Javob email mavjudligidan qat'i nazar bir xil
         messages.info(request, 'Agar bu email ro‘yxatdan o‘tgan bo‘lsa, tiklash havolasi yuborildi '
-                               '(15 daqiqa amal qiladi). Demo: server konsolini qarang.')
+                               '(15 daqiqa amal qiladi).')
         return redirect('login')
     return render(request, 'accounts/password_reset.html', {'form': form})
 
@@ -247,6 +259,7 @@ def password_reset_confirm(request, token):
             user.set_password(form.cleaned_data['password1'])
             user.failed_login_count = 0
             user.locked_until = None
+            user.email_verified = True       # havola emailga kelgan — egalik isbotlandi
             user.save()
             reset.used_at = timezone.now()
             reset.save(update_fields=['used_at'])

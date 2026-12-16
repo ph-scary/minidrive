@@ -113,8 +113,22 @@ https://USERNAME.pythonanywhere.com/auth/google/callback
 
 ## Email xatlari
 
-Email tasdiqlash va parol tiklash xatlari demo rejimida jo'natilmaydi, **server logiga** yoziladi:
-Web → Log files → **Server log**. Havolani o'sha yerdan nusxalab oching.
+Ro'yxatdan o'tganlar emailni tasdiqlamaguncha kira olmaydi, shuning uchun xatlar haqiqatan yuborilishi kerak.
+Bepul PythonAnywhere akkaunti faqat **Gmail SMTP** orqali xat yubora oladi.
+
+1. Gmail akkauntida 2-bosqichli tekshiruvni yoqing: https://myaccount.google.com/security
+2. https://myaccount.google.com/apppasswords → nom: `MiniDrive` → 16 belgili parol beriladi.
+3. Serverdagi `~/minidrive/.env` ga qo'shing (parol bo'shliqlarsiz):
+
+```
+EMAIL_HOST_USER=sizning.gmail@gmail.com
+EMAIL_HOST_PASSWORD=abcdefghijklmnop
+```
+
+4. Web → **Reload**.
+
+`EMAIL_HOST_USER` berilmasa, xatlar jo'natilmaydi, **server logiga** yoziladi (Web → Log files → Server log).
+SMTP xatosi ham o'sha yerga yoziladi.
 
 ## Kodni yangilash
 

@@ -466,7 +466,7 @@ Loyihada 22 ta majburiy talab amalga oshirildi. Autentifikatsiya qatlamida login
 
 1. IP bo‘yicha hisoblagich `LocMemCache` da saqlanadi. U bitta jarayon ichida ishlaydi va server qayta ishga tushganda o‘chadi. Ishlab chiqarishda Redis kerak.
 2. TOTP secret bazada ochiq ko‘rinishda turadi. Ilova kaliti bilan shifrlash (masalan, Fernet/KMS) kerak.
-3. Email xatlari konsolga chiqadi. Real SMTP yoki tranzaksion email xizmati kerak.
+3. Email xatlari Gmail SMTP orqali yuboriladi (kuniga ~500 ta xat chegarasi). Katta yuklamada tranzaksion email xizmati (SendGrid, Amazon SES) va SPF/DKIM sozlangan o‘z domeni kerak.
 4. Yuklangan fayllar antivirus bilan tekshirilmaydi va diskda shifrlanmaydi.
 5. SQLite parallel yozishda cheklangan. Ishlab chiqarishda PostgreSQL tavsiya etiladi.
 6. Audit jurnali xesh-zanjir bilan himoyalangan: o‘zgartirilgan yoki o‘rtadan o‘chirilgan yozuv aniqlanadi. Lekin bazaga to‘liq kirishi bor odam butun zanjirni qaytadan hisoblab chiqishi mumkin. Yaxshilash yo‘li: zanjirning oxirgi xeshini vaqti-vaqti bilan tashqi joyga (SIEM, alohida server) yuborish.

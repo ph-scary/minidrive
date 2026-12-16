@@ -1,10 +1,12 @@
-"""Email tasdiqlash va parolni tiklash xatlari (demo rejimida konsolga chiqadi)."""
+"""Email tasdiqlash va parolni tiklash xatlari (SMTP sozlanmagan bo'lsa konsolga chiqadi)."""
 import hashlib
+import logging
 import secrets
 
 from django.conf import settings
 from django.core import signing
-from django.core.mail import send_mail
+from django.core.cache import cache
+from django.core.mail import send_mail as _django_send_mail
 from django.urls import reverse
 from django.utils import timezone
 
@@ -13,14 +15,34 @@ from .models import PasswordResetToken
 VERIFY_SALT = 'accounts.email-verify'
 VERIFY_MAX_AGE = 24 * 60 * 60
 
+logger = logging.getLogger(__name__)
+
+
+def send_mail(subject, body, from_email, recipients):
+    """SMTP xatosi foydalanuvchiga 500 bo'lib chiqmasin: xato logga yoziladi, False qaytadi."""
+    try:
+        _django_send_mail(subject, body, from_email, recipients)
+        return True
+    except Exception:
+        logger.exception('Xat yuborilmadi: %s', recipients)
+        return False
+
 
 def _url(name, *args):
     return settings.SITE_URL.rstrip('/') + reverse(name, args=args)
 
 
-def send_verification(user):
+def send_verification(user, force=False):
+    """Tasdiqlash havolasini yuboradi. Spamga qarshi: bitta akkauntga daqiqasiga ko'pi bilan 1 ta xat.
+
+    Qaytaradi: True — yuborildi, False — kutish vaqti tugamagan yoki SMTP xatosi.
+    """
+    key = f'verify-mail-sent:{user.pk}'
+    if not force and cache.get(key):
+        return False
+    cache.set(key, 1, settings.EMAIL_VERIFY_RESEND_COOLDOWN)
     token = signing.dumps({'uid': user.pk, 'email': user.email}, salt=VERIFY_SALT)
-    send_mail(
+    return send_mail(
         'MiniDrive: emailni tasdiqlang',
         f'Salom, {user.display_name}!\n\nEmailingizni tasdiqlash uchun havola (24 soat amal qiladi):\n'
         f'{_url("verify_email", token)}\n',
