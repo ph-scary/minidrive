@@ -563,7 +563,7 @@ class AuthRequirements(TestCase):
         r2 = c.post(reverse('password_reset'), {'email': 'yoq@example.com'}, follow=True)
         msgs = lambda r: [str(m) for m in r.context['messages']]
         self.assertEqual(msgs(r1), msgs(r2))                  # email mavjudligi oshkor emas
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual([m.to for m in mail.outbox], [['reset@example.com'], ['yoq@example.com']])
         token = mail.outbox[0].body.split('/password-reset/')[1].split('/')[0]
         new = 'Yangi-Parol-Juda-Kuchli-7'
         c.post(reverse('password_reset_confirm', args=[token]), {'password1': new, 'password2': new})
@@ -572,6 +572,17 @@ class AuthRequirements(TestCase):
         # Token ikkinchi marta ishlamaydi
         r = c.get(reverse('password_reset_confirm', args=[token]))
         self.assertEqual(r.status_code, 302)
+
+    def test_A10_unknown_email_gets_notice_but_same_response(self):
+        cache.clear()
+        make_user('known@example.com')
+        r1 = Client().post(reverse('password_reset'), {'email': 'known@example.com'}, follow=True)
+        r2 = Client().post(reverse('password_reset'), {'email': 'nobody@example.com'}, follow=True)
+        self.assertEqual([str(m) for m in r1.context['messages']], [str(m) for m in r2.context['messages']])
+        self.assertEqual([m.to for m in mail.outbox], [['known@example.com'], ['nobody@example.com']])
+        self.assertNotIn('/password-reset/', mail.outbox[1].body.split('Ro‘yxatdan')[0])  # tiklash havolasi yo'q
+        Client().post(reverse('password_reset'), {'email': 'nobody@example.com'})       # spamga qarshi
+        self.assertEqual(len(mail.outbox), 2)
 
     def test_A10_token_expires_after_15_minutes(self):
         from accounts import emails

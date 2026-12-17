@@ -235,6 +235,8 @@ def password_reset(request):
         user = User.objects.filter(email__iexact=email, is_active=True).first()
         if user is not None:
             emails.send_reset(user, emails.create_reset_token(user))
+        else:
+            emails.send_no_account(email)
         log_event(request, 'password_reset_requested', 'success', user=user, email=email,
                   account_exists=user is not None)
         # Javob email mavjudligidan qat'i nazar bir xil

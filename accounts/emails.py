@@ -64,6 +64,25 @@ def send_already_registered(email):
     )
 
 
+def send_no_account(email):
+    """Parol tiklash so'ralgan, lekin bunday akkaunt yo'q: email egasiga xabar beriladi.
+
+    Saytdagi javob baribir bir xil (email mavjudligi oshkor qilinmaydi). Begona manzillarni
+    spam qilmaslik uchun bitta emailga 10 daqiqada ko'pi bilan 1 ta xat.
+    """
+    key = 'no-account-mail:' + hash_token(email.lower())
+    if not cache.add(key, 1, 10 * 60):
+        return False
+    return send_mail(
+        'MiniDrive: parolni tiklash so‘rovi',
+        'Kimdir shu email uchun MiniDrive’da parolni tiklashni so‘radi, lekin bu email bilan '
+        'akkaunt topilmadi.\n\n'
+        f'Ro‘yxatdan o‘tish: {_url("register")}\n\n'
+        'Agar siz so‘ramagan bo‘lsangiz, bu xatni e’tiborsiz qoldiring.\n',
+        settings.DEFAULT_FROM_EMAIL, [email],
+    )
+
+
 def hash_token(raw):
     return hashlib.sha256(raw.encode()).hexdigest()
 
