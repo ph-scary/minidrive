@@ -120,15 +120,21 @@ sequenceDiagram
         S->>DB: failed_login_count++ (5-xatodan: 30 s → 1 daq → 5 daq → 15 daq blok)
         S->>DB: audit: login_failed
         S-->>U: "Email yoki parol noto‘g‘ri"
+    else email tasdiqlanmagan
+        S->>U: emailga yangi tasdiqlash havolasi (daqiqasiga 1 ta)
+        S->>DB: audit: login_blocked (email_unverified)
+        S-->>U: "Email manzilingiz hali tasdiqlanmagan"
     else 2FA yoqilgan
-        S->>S: session.cycle_key(); pending_2fa (5 daqiqa)
+        S->>S: session.cycle_key(), pending_2fa (5 daqiqa)
         S-->>U: 302 /login/2fa
     else muvaffaqiyatli
         S->>S: session.cycle_key() + login() — yangi sessiya ID (B2)
         S->>DB: UserSession yozuvi, audit: login_success
-        S-->>U: 302 / (Set-Cookie: HttpOnly; Secure; SameSite=Lax)
+        S-->>U: 302 / (Set-Cookie: HttpOnly, Secure, SameSite=Lax)
     end
 ```
+
+**Email tasdiqlash.** Ro‘yxatdan o‘tgandan keyin kiritilgan emailga imzolangan havola (`signing.dumps`, 24 soat) yuboriladi. Havola bosilmaguncha parol bilan kirish rad etiladi. Shu tufayli mavjud bo‘lmagan yoki begona email bilan akkaunt ochib bo‘lmaydi. Google orqali kiruvchilarning emaili `email_verified=true` bo‘lgani uchun tasdiqlangan hisoblanadi.
 
 **Brute-force himoyasi (A8): bosqichma-bosqich oshib boruvchi bloklash.** Ketma-ket 4 ta xato urinishgacha hisob bloklanmaydi. 5-xato urinishdan boshlab bloklash muddati har safar oshadi:
 
@@ -155,7 +161,7 @@ sequenceDiagram
     participant S as Server (MiniDrive)
     participant G as Google
     U->>S: GET /auth/google/login
-    S->>S: state, nonce, code_verifier yaratish; sessiyada saqlash
+    S->>S: state, nonce, code_verifier yaratish, sessiyada saqlash
     S-->>U: 302 → Google (state, nonce, code_challenge=S256(verifier))
     U->>G: Login + rozilik
     G-->>U: 302 → /auth/google/callback?code&state
@@ -205,7 +211,7 @@ sequenceDiagram
     participant M as Email
     U->>S: POST /password-reset (email)
     alt email mavjud
-        S->>S: eski tokenlarni bekor qilish; token = random(256 bit)
+        S->>S: eski tokenlarni bekor qilish, token = random(256 bit)
         S->>S: bazaga SHA-256(token), expires = +15 daqiqa
         S->>M: havola /password-reset/<token>
     end
@@ -415,7 +421,7 @@ Jurnalga yoziladigan hodisalar: `login_success`, `login_failed`, `account_locked
 ## 6. Xavfsizlik testlari (T1–T12)
 
 Har bir ssenariy `tests/test_security.py` da avtomatlashtirilgan:
-`python manage.py test tests -v 2` → **63 ta test, barchasi o‘tdi (OK)**.
+`python manage.py test tests -v 2` → **69 ta test, barchasi o‘tdi (OK)**.
 Himoyada qo‘lda takrorlash uchun “Qo‘lda tekshirish” ustunidagi amallarni Burp Suite, DevTools yoki curl orqali bajaring.
 
 | № | Ssenariy | Qo‘lda tekshirish | Kutilgan natija | Haqiqiy natija | Dalil (avtomatik test) |
@@ -435,7 +441,85 @@ Himoyada qo‘lda takrorlash uchun “Qo‘lda tekshirish” ustunidagi amallarn
 
 Qo‘shimcha testlar: A1, A2 (`argon2$argon2id$`), A3, A7 (tasdiqlanmagan akkauntni bog‘lash rad etiladi), A9 (TOTP replay, zaxira kod bir martalik), A10 (bir xil javob, 15 daqiqa, bir martalik), B3 (harakatsizlik, absolyut muddat), B4 (admin sessiyani yakunlaydi), C2 (anonim → login), C5 (o‘z rolini o‘zgartira olmaydi), D1/D2 (IP yoziladi, parol yozilmaydi, jurnal append-only, xesh-zanjir o‘zgartirilgan va o‘chirilgan yozuvni aniqlaydi), interfeys sahifalari (bosh sahifa va profil faqat o‘z ma’lumotini ko‘rsatadi, foydalanuvchi sahifasi faqat admin uchun).
 
-> **Eslatma:** hisobotga har bir test uchun skrinshot (Burp/DevTools so‘rovi va javobi) va `panel/audit` sahifasidagi tegishli yozuvni qo‘shing.
+### 6.1. Dalillar
+
+Testlar `localhost` da ishlayotgan tizimga qarshi **haqiqiy `curl` so‘rovlari** bilan o‘tkazildi. Har bir rasmda yuborilgan so‘rov, server javobi (status, `Location`, `Set-Cookie`, sahifa sarlavhasi va xabari) hamda audit jurnalining `audit_auditlog` jadvaliga tushgan yozuvi ko‘rsatilgan.
+
+Sinov uchun foydalanuvchilar: **Alice** — `maxfiy-hisobot.txt` faylining egasi, **Bob** — faylga hech qanday roli yo‘q, **Carol** — ko‘ruvchi (viewer), **Dave** — muharrir (editor), **Admin** — administrator. Parollar va CSRF tokenlar rasmlarda `***` va `…` bilan yashirilgan.
+
+#### T1 — IDOR
+
+![T1 — IDOR](img/t01.png)
+
+Brauzerda Bob ko‘radigan sahifa: fayl mavjudligi ham oshkor qilinmaydi.
+
+![T1 — Bob uchun 404 sahifasi](img/ui_t01_bob_file.png)
+
+#### T2 — Vertikal huquq oshirish
+
+![T2 — Vertikal huquq oshirish](img/t02.png)
+
+![T2 — Bob admin panelini ochganda](img/ui_t02_bob_panel.png)
+
+#### T3 — Gorizontal huquq oshirish
+
+![T3 — Gorizontal huquq oshirish](img/t03.png)
+
+#### T4 — Mass assignment
+
+![T4 — Mass assignment](img/t04.png)
+
+#### T5 — Brute-force
+
+![T5 — Brute-force](img/t05.png)
+
+![T5 — Brauzerda bloklash xabari](img/ui_t05_lock.png)
+
+#### T6 — Session fixation
+
+![T6 — Session fixation](img/t06.png)
+
+#### T7 — Logout’dan keyin sessiya
+
+![T7 — Logout’dan keyin sessiya](img/t07.png)
+
+#### T8 — OAuth state
+
+![T8 — OAuth state](img/t08.png)
+
+#### T9 — Soxta id_token
+
+![T9 — Soxta id_token](img/t09.png)
+
+#### T10 — Open redirect
+
+![T10 — Open redirect](img/t10.png)
+
+#### T11 — CSRF
+
+![T11 — CSRF](img/t11.png)
+
+#### T12 — Variant qoidasini chetlab o‘tish
+
+![T12 — Variant qoidasi](img/t12.png)
+
+Fayl egasi (Alice) ko‘radigan sahifa: rollar, ulashish va muddatli havolalar.
+
+![T12 — Alice fayl sahifasi](img/ui_t12_alice_file.png)
+
+#### Audit jurnali (admin paneli)
+
+Yuqoridagi testlardan keyingi `/panel/audit/` sahifasi. Xesh-zanjir butunligi tekshiriladi.
+
+![Audit jurnali](img/ui_audit.png)
+
+Faqat rad etilgan so‘rovlar (`?result=denied`):
+
+![Audit jurnali — rad etilganlar](img/ui_audit_denied.png)
+
+#### Avtomatik testlar
+
+![Avtomatik testlar natijasi](img/tests.png)
 
 ---
 
@@ -455,6 +539,11 @@ Quyida ishlab chiqish jarayonida ko‘rib chiqilgan va tuzatilgan zaif yondashuv
 | 8 | Yuklangan faylni brauzerda bajarish (stored XSS) | Fayl asl `Content-Type` bilan inline berilardi | `application/octet-stream` + `attachment` + `nosniff` + CSP |
 | 9 | Ulashish orqali `owner` rolini berish | Forma `role` qiymatini tekshirmasdan saqlardi | Faqat `editor` va `viewer`. Boshqa qiymat 403 va auditga yoziladi |
 | 10 | Audit jurnalini bazada yashirincha o‘zgartirish | Ilova o‘zgartirishni taqiqlardi, lekin SQL orqali `UPDATE audit_auditlog` qilinsa, buni hech narsa sezmasdi | Xesh-zanjir: har bir yozuv oldingisining SHA-256 xeshiga bog‘langan, buzilish panelda ko‘rinadi (`test_D1_hash_chain_detects_tampering`) |
+| 11 | Email haqiqiyligi tekshirilmasdi | Istalgan, hatto mavjud bo‘lmagan email bilan ro‘yxatdan o‘tib, darhol tizimga kirish mumkin edi. Tasdiqlash xati faqat server konsoliga chiqardi | Xat haqiqiy SMTP (Gmail) orqali yuboriladi. Havola bosilmaguncha parol bilan kirish rad etiladi (`login_blocked / email_unverified`), yangi havola qayta yuboriladi (daqiqasiga 1 ta). Parol tiklash havolasi ham email egaligini tasdiqlaydi |
+
+**11-tuzatish dalili** (oldin bu so‘rovlarda ikkinchi qadamda kirish muvaffaqiyatli bo‘lardi):
+
+![Email tasdiqlash](img/email.png)
 
 ---
 

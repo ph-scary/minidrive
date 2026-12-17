@@ -59,7 +59,7 @@ Parol bilan ro‘yxatdan o‘tgan foydalanuvchi **emailni tasdiqlamaguncha kira 
 python manage.py test tests -v 2
 ```
 
-63 ta avtomatik test, jumladan T1–T12 xavfsizlik ssenariylari (`tests/test_security.py`).
+69 ta avtomatik test, jumladan T1–T12 xavfsizlik ssenariylari (`tests/test_security.py`).
 
 ## Sahifalar
 
